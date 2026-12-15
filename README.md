@@ -79,6 +79,24 @@ docker run --rm -v /mnt/audio:/data join-audio:0.1.0 \
 
 The image runs as `nobody:nogroup` (65534:65534) to match the ownership of the NFS share. Override with `--user UID:GID` if needed.
 
+## Batch runs on the VM
+
+`scripts/join-batch.sh` finds every `*_v01...p01[_suffix].flac|wav` under the storage mount, pairs it with its `p02`, and joins each pair in its own container (no network, read-only filesystem, no Linux capabilities).
+
+```bash
+sudo mkdir -p /var/log/join-audio && sudo chown "$USER" /var/log/join-audio   # once
+scripts/join-batch.sh --mount /mnt/audio --dry-run          # list what would run
+scripts/join-batch.sh --mount /mnt/audio --jobs 3           # run (verifies by default)
+scripts/join-batch.sh --mount /mnt/audio --scan coll/2026   # only one subfolder
+```
+
+- Refuses to run if `--mount` is not a mount point, or if the container cannot write there.
+- Only one run at a time (lock file in `/run/lock`).
+- Safe to re-run after a failure or interruption: joined pairs are skipped.
+- Pairs that cannot be joined are recorded, not dropped: `missing_part2`, `multipart_unsupported` (a `p03` exists), and `container_failed` (the container exited without a result).
+- Each run writes `/var/log/join-audio/<timestamp>/` with `run.info`, `results.jsonl`, `failures.jsonl`, and stderr for any pair that failed.
+- Exit code: 0 if every pair joined or skipped, 1 if any failed, 2 bad options, 3 pre-flight failure.
+
 ### Quality Assurance
 Use `nox` to run the full QA suite (tests, linting, formatting, type checking):
 
