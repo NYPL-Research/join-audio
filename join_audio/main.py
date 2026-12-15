@@ -140,6 +140,20 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# The version/code block is an underscore-delimited segment that starts with
+# "v<digits>", followed by letter+digits codes (f01, r01, s01, ...). The part
+# code "p<digits>" is the last code in that block. Only that is removed.
+PART_SEGMENT = re.compile(r"(?<=_)(v\d+(?:[a-oq-z]\d+)*)p\d+(?=_|$)")
+
+
+def strip_part_segment(stem: str) -> str:
+    """Remove the part segment from a file stem.
+
+    ``div_id_v01f01r01s01p01_em`` -> ``div_id_v01f01r01s01_em``
+    """
+    return PART_SEGMENT.sub(r"\1", stem)
+
+
 def resolve_output_path(
     file1_path: Path, file2_path: Path, output: Optional[str], fmt: str
 ) -> Path:
@@ -148,10 +162,8 @@ def resolve_output_path(
     if output:
         output_file = Path(output)
     else:
-        # Strip sequence identifiers (e.g., 'p01', 'p02') to find a common base name.
-        pattern = r"p\d+"
-        clean1 = re.sub(pattern, "", file1_path.stem)
-        clean2 = re.sub(pattern, "", file2_path.stem)
+        clean1 = strip_part_segment(file1_path.stem)
+        clean2 = strip_part_segment(file2_path.stem)
         if clean1 == clean2 and clean1 != file1_path.stem:
             output_file = file1_path.with_name(clean1)
             log(f"Auto-generated output filename: {output_file}")

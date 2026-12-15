@@ -9,7 +9,7 @@ CLI tool designed to join overlapping audio files (FLAC or WAV) with precision a
 - **Strict Quality Control**: Only joins files if the correlation confidence exceeds **0.999**.
 - **Volume Normalization**: Automatically calculates gain ratios and attenuates louder segments to match levels and prevent digital clipping.
 - **Smooth Crossfading**: Applies a configurable crossfade at the join point to eliminate pops and clicks.
-- **Smart Naming**: Automatically suggests output filenames based on common sequence patterns (e.g., `p01`, `p02`).
+- **Smart Naming**: Names the joined file by removing the `pNN` part code (e.g., `..._v01f01r01s01p01_em` becomes `..._v01f01r01s01_em`).
 - **Preview Clips**: Generates a 5-second sample clip centered on the join point for instant verification.
 - **Detailed Logging**: Records every join operation, including timestamps and correlation metrics, in detailed `.log` files.
 - **Payload Integrity Verification**: Optional frame-level MD5 checksumming to ensure the joined output matches the original inputs.
@@ -51,7 +51,7 @@ poetry run join_parts part1.flac part2.flac --output joined.flac --format flac -
 - `--force`: Overwrite the output if it already exists. By default an existing output is left alone and the run reports `skipped`.
 
 ### Output defaults
-- Without `--output`, the joined file is written **next to the first input**. Inputs like `tape_p01.wav` / `tape_p02.wav` become `tape_.wav`; otherwise `<input1>_joined.<ext>`.
+- Without `--output`, the joined file is written **next to the first input**, named by removing the `pNN` part code: `div_id_v01f01r01s01p01_em.flac` + `div_id_v01f01r01s01p02_em.flac` become `div_id_v01f01r01s01_em.flac`. Only a `pNN` code at the end of the code block that starts with `vNN` is removed. If the two names differ in anything other than the part code, the output is `<input1>_joined.<ext>`.
 - Files are written to a hidden `.<name>.partial` file and renamed into place only after the join (and verification, if requested) succeeds. A failed or interrupted run never leaves a file at the final path.
 - `--verify` requires the untouched parts of the output to be bit-identical to the inputs. When gain matching changes one input's level, that part is reported but not required to match.
 
