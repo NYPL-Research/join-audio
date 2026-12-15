@@ -1,0 +1,9 @@
+.git
+.venv
+.nox
+**/__pycache__
+.pytest_cache
+.mypy_cache
+*.wav
+*.flac
+*.log
