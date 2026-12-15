@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from src.audio_utils import find_overlap, stream_join_audio
-from src.checksum_utils import calculate_frame_checksums, compare_checksums
+from join_audio.audio_utils import find_overlap, stream_join_audio
+from join_audio.checksum_utils import calculate_frame_checksums, compare_checksums
 
 
 @pytest.fixture
@@ -127,7 +127,7 @@ def test_correlation_threshold_cli(tmp_path, capsys):
     import sys
     from unittest.mock import patch
 
-    from src.main import main
+    from join_audio.main import main
 
     sr = 44100
     # Use uncorrelated noise to ensure low correlation.
@@ -154,7 +154,7 @@ def test_no_match_gain_cli(tmp_path, sr, capsys):
     import sys
     from unittest.mock import patch
 
-    from src.main import main
+    from join_audio.main import main
 
     # Use distinct amplitudes: In1 = 0.8, In2 = 0.4.
     data1 = np.random.uniform(-1, 1, sr) * 0.8

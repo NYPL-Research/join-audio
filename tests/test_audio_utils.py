@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from src.audio_utils import find_overlap, stream_join_audio_memory
+from join_audio.audio_utils import find_overlap, stream_join_audio_memory
 
 
 @pytest.fixture

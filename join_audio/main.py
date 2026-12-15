@@ -8,14 +8,14 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from src.audio_utils import (
+from join_audio.audio_utils import (
     extract_clip_from_files,
     find_overlap,
     get_audio_metadata,
     load_audio_segment,
     stream_join_audio,
 )
-from src.checksum_utils import verify_join_integrity
+from join_audio.checksum_utils import verify_join_integrity
 
 
 def main() -> None:

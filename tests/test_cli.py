@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from src.main import main
+from join_audio.main import main
 
 
 def test_cli_help(capsys):
@@ -32,7 +32,7 @@ def test_cli_missing_files(capsys):
     assert "Error: File 'nonexistent1.wav' not found." in captured.out
 
 
-@patch("src.main.find_overlap")
+@patch("join_audio.main.find_overlap")
 def test_cli_low_correlation_abort(mock_overlap, capsys, tmp_path):
     """Verify that the tool aborts when correlation confidence falls below threshold."""
     f1 = tmp_path / "f1.wav"
@@ -46,7 +46,7 @@ def test_cli_low_correlation_abort(mock_overlap, capsys, tmp_path):
     # Inject low correlation coefficient via mock.
     mock_overlap.return_value = (100, 0.5, 1.0)
 
-    with patch("src.main.get_audio_metadata", return_value=(sr, 1000, 2)):
+    with patch("join_audio.main.get_audio_metadata", return_value=(sr, 1000, 2)):
         with patch.object(sys, "argv", ["join_parts", str(f1), str(f2)]):
             main()
 
