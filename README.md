@@ -95,7 +95,7 @@ scripts/join-batch.sh --mount /mnt/audio --scan coll/2026   # only one subfolder
 - Safe to re-run after a failure or interruption: joined pairs are skipped.
 - Pairs that cannot be joined are recorded, not dropped: `missing_part2`, `multipart_unsupported` (a `p03` exists), and `container_failed` (the container exited without a result).
 - Each run writes `/var/log/join-audio/<timestamp>/` with `run.info`, `results.jsonl`, `failures.jsonl`, and stderr for any pair that failed.
-- Exit code: 0 if every pair joined or skipped, 1 if any failed, 2 bad options, 3 pre-flight failure.
+- Exit code: 0 if every pair joined or skipped, 1 if any failed, 2 bad options, 3 pre-flight failure. 
 
 ### Quality Assurance
 Use `nox` to run the full QA suite (tests, linting, formatting, type checking):
