@@ -62,11 +62,11 @@ Each run prints exactly **one JSON line on stdout** (status, paths, overlap, cor
 |---|---|---|---|
 | 0 | `joined` / `skipped` | Joined, or output already existed | none |
 | 1 | `error` | Unexpected failure (I/O, disk full, bug) | investigate, retry |
-| 2 | — | Bad command-line arguments | fix the command |
+| 2 | â€” | Bad command-line arguments | fix the command |
 | 3 | `bad_input` | Input missing, unreadable, or sample rate/channel mismatch | fix inputs |
 | 4 | `no_match` | Overlap confidence below 0.999; nothing written | human review |
 | 5 | `verify_failed` | Output did not verify; discarded | investigate |
-| 143 | — | Stopped by SIGTERM (`docker stop`); temp files cleaned up | retry |
+| 143 | â€” | Stopped by SIGTERM (`docker stop`); temp files cleaned up | retry |
 
 ## Docker
 
