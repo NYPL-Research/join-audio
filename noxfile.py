@@ -12,23 +12,23 @@ def tests(session):
 def lint(session):
     """Run linting."""
     session.install("flake8")
-    session.run("flake8", "src", "tests")
+    session.run("flake8", "join_audio", "tests")
 
 @nox.session
 def black(session):
     """Run black code formatter check."""
     session.install("black")
-    session.run("black", "--check", "src", "tests")
+    session.run("black", "--check", "join_audio", "tests")
 
 @nox.session
 def isort(session):
     """Run isort import sorter check."""
     session.install("isort")
-    session.run("isort", "--check-only", "src", "tests")
+    session.run("isort", "--check-only", "join_audio", "tests")
 
 
 @nox.session
 def mypy(session):
     """Run static type checking."""
     session.install("mypy", "numpy", "scipy", "soundfile")
-    session.run("mypy", "src")
+    session.run("mypy", "join_audio")

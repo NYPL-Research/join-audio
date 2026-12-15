@@ -63,7 +63,7 @@ Individual sessions:
 - `poetry run nox -s lint`: Run `flake8` linting.
 
 ## Project Structure
-- `src/main.py`: CLI entry point and orchestration.
-- `src/audio_utils.py`: Core logic for streaming, correlation, and crossfading.
-- `src/checksum_utils.py`: MD5 checksumming and verification logic.
+- `join_audio/main.py`: CLI entry point and orchestration.
+- `join_audio/audio_utils.py`: Core logic for streaming, correlation, and crossfading.
+- `join_audio/checksum_utils.py`: MD5 checksumming and verification logic.
 - `tests/`: Comprehensive test suite including synthetic audio validation.

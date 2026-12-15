@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from src.checksum_utils import calculate_frame_checksums, compare_checksums
+from join_audio.checksum_utils import calculate_frame_checksums, compare_checksums
 
 
 @pytest.fixture
