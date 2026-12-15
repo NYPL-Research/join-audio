@@ -48,6 +48,36 @@ poetry run join_parts part1.flac part2.flac --output joined.flac --format flac -
 - `--match-gain`: Match volume levels between parts (default: True).
 - `--no-match-gain`: Disable automatic gain matching.
 - `--crossfade`: Crossfade duration in seconds (default: 0.1).
+- `--force`: Overwrite the output if it already exists. By default an existing output is left alone and the run reports `skipped`.
+
+### Output defaults
+- Without `--output`, the joined file is written **next to the first input**. Inputs like `tape_p01.wav` / `tape_p02.wav` become `tape_.wav`; otherwise `<input1>_joined.<ext>`.
+- Files are written to a hidden `.<name>.partial` file and renamed into place only after the join (and verification, if requested) succeeds. A failed or interrupted run never leaves a file at the final path.
+- `--verify` requires the untouched parts of the output to be bit-identical to the inputs. When gain matching changes one input's level, that part is reported but not required to match.
+
+### Batch use: exit codes and result line
+Each run prints exactly **one JSON line on stdout** (status, paths, overlap, correlation, gain, verification, duration). Progress and errors go to stderr.
+
+| Exit code | Status | Meaning | Action |
+|---|---|---|---|
+| 0 | `joined` / `skipped` | Joined, or output already existed | none |
+| 1 | `error` | Unexpected failure (I/O, disk full, bug) | investigate, retry |
+| 2 | — | Bad command-line arguments | fix the command |
+| 3 | `bad_input` | Input missing, unreadable, or sample rate/channel mismatch | fix inputs |
+| 4 | `no_match` | Overlap confidence below 0.999; nothing written | human review |
+| 5 | `verify_failed` | Output did not verify; discarded | investigate |
+| 143 | — | Stopped by SIGTERM (`docker stop`); temp files cleaned up | retry |
+
+## Docker
+
+```bash
+docker build -t join-audio:0.1.0 .
+# Mount the storage at /data; paths are relative to it.
+docker run --rm -v /mnt/audio:/data join-audio:0.1.0 \
+    collection/tape_p01.wav collection/tape_p02.wav --verify >> results.jsonl
+```
+
+The image runs as `nobody:nogroup` (65534:65534) to match the ownership of the NFS share. Override with `--user UID:GID` if needed.
 
 ### Quality Assurance
 Use `nox` to run the full QA suite (tests, linting, formatting, type checking):
@@ -63,7 +93,7 @@ Individual sessions:
 - `poetry run nox -s lint`: Run `flake8` linting.
 
 ## Project Structure
-- `join_audio/main.py`: CLI entry point and orchestration.
+- `join_audio/main.py`: CLI entry point, exit codes, and orchestration.
 - `join_audio/audio_utils.py`: Core logic for streaming, correlation, and crossfading.
 - `join_audio/checksum_utils.py`: MD5 checksumming and verification logic.
 - `tests/`: Comprehensive test suite including synthetic audio validation.
