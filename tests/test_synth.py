@@ -2,7 +2,7 @@ import os
 
 import numpy as np
 
-from src.audio_utils import find_overlap, stream_join_audio_memory
+from join_audio.audio_utils import find_overlap, stream_join_audio_memory
 
 
 def test_synthetic_sine_wave():

@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from src.audio_utils import find_overlap, stream_join_audio
-from src.checksum_utils import calculate_frame_checksums, compare_checksums
+from join_audio.audio_utils import find_overlap, stream_join_audio
+from join_audio.checksum_utils import calculate_frame_checksums, compare_checksums
 
 
 @pytest.fixture
@@ -124,10 +124,7 @@ def test_channel_mismatch(tmp_path, sr):
 
 def test_correlation_threshold_cli(tmp_path, capsys):
     """Verify CLI aborts operation when correlation confidence is below 0.999."""
-    import sys
-    from unittest.mock import patch
-
-    from src.main import main
+    from join_audio.main import ExitCode, run_cli
 
     sr = 44100
     # Use uncorrelated noise to ensure low correlation.
@@ -139,22 +136,18 @@ def test_correlation_threshold_cli(tmp_path, capsys):
     sf.write(str(f1), data1, sr, subtype="PCM_24")
     sf.write(str(f2), data2, sr, subtype="PCM_24")
 
-    test_args = ["prog", str(f1), str(f2), "-o", str(tmp_path / "out.wav")]
+    code = run_cli([str(f1), str(f2), "-o", str(tmp_path / "out.wav")])
 
-    with patch.object(sys, "argv", test_args):
-        main()
-
+    assert code == ExitCode.NO_MATCH
+    assert not (tmp_path / "out.wav").exists()
     captured = capsys.readouterr()
-    assert "ERROR: Correlation confidence" in captured.out
-    assert "Aborting join" in captured.out
+    assert "ERROR: Correlation confidence" in captured.err
+    assert "Aborting join" in captured.err
 
 
 def test_no_match_gain_cli(tmp_path, sr, capsys):
     """Verify --no-match-gain preserves source amplitudes in output."""
-    import sys
-    from unittest.mock import patch
-
-    from src.main import main
+    from join_audio.main import ExitCode, run_cli
 
     # Use distinct amplitudes: In1 = 0.8, In2 = 0.4.
     data1 = np.random.uniform(-1, 1, sr) * 0.8
@@ -168,10 +161,8 @@ def test_no_match_gain_cli(tmp_path, sr, capsys):
     sf.write(str(f1), data1, sr, subtype="PCM_24")
     sf.write(str(f2), data2, sr, subtype="PCM_24")
 
-    test_args = ["prog", str(f1), str(f2), "-o", str(out), "--no-match-gain"]
-
-    with patch.object(sys, "argv", test_args):
-        main()
+    code = run_cli([str(f1), str(f2), "-o", str(out), "--no-match-gain"])
+    assert code == ExitCode.OK
 
     out_data, _ = sf.read(str(out))
     # Output segment corresponding to In2 should maintain ~0.4 peak amplitude.

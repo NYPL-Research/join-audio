@@ -4,10 +4,10 @@ version = "0.1.0"
 description = "Audio joiner CLI tool"
 authors = ["Nick Krabbenhoeft <nickkrabbenhoeft@nypl.org>"]
 readme = "README.md"
-packages = [{include = "src"}]
+packages = [{include = "join_audio"}]
 
 [tool.poetry.scripts]
-join_parts = "src.main:main"
+join_parts = "join_audio.main:main"
 
 [tool.poetry.dependencies]
 python = "^3.11"

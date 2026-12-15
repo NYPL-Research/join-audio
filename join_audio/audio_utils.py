@@ -1,5 +1,6 @@
+import sys
 from pathlib import Path
-from typing import Tuple, Union
+from typing import Optional, Tuple, Union
 
 import numpy as np
 import numpy.typing as npt
@@ -174,7 +175,8 @@ def stream_join_audio(
     crossfade_duration: float = 0.1,
     block_size: int = 1024 * 1024,
     gain_ratio: float = 1.0,
-) -> None:
+    file_format: Optional[str] = None,
+) -> Tuple[float, float]:
     """Joins two files using streaming I/O with optional gain matching.
 
     Args:
@@ -187,6 +189,11 @@ def stream_join_audio(
         crossfade_duration: Duration in seconds for the crossfade at join point.
         block_size: Buffer size in frames for reading/writing.
         gain_ratio: Ratio to apply to file2 (In1/In2) for volume matching.
+        file_format: libsndfile container format (e.g. 'RF64', 'FLAC'). Inferred
+            from the output extension when None.
+
+    Returns:
+        The (input 1, input 2) gain factors actually applied.
     """
     # Get metadata
     info1 = sf.info(file1)
@@ -201,7 +208,9 @@ def stream_join_audio(
     # Define output file path.
     # Use RF64 format for WAV outputs to exceed 4GB file size limit.
     output_file = Path(output_path)
-    fmt = "RF64" if output_file.suffix.lower() == ".wav" else None
+    fmt = file_format
+    if fmt is None:
+        fmt = "RF64" if output_file.suffix.lower() == ".wav" else None
 
     # Determine gain factors for amplitude matching.
     # If Input 1 is louder than Input 2 (gain_ratio > 1.0), attenuate Input 1
@@ -219,14 +228,17 @@ def stream_join_audio(
         g2 = 1.0
         print(
             f"DEBUG: Input 1 is louder. Attenuating Input 1 by {g1:.4f} "
-            f"to match Input 2."
+            f"to match Input 2.",
+            file=sys.stderr,
         )
     else:
         # In2 is louder. Boost In2 (g2 = gain_ratio) to match In1
         g1 = 1.0
         g2 = gain_ratio
         print(
-            f"DEBUG: Input 2 is louder. Boosting Input 2 by {g2:.4f} to match Input 1."
+            f"DEBUG: Input 2 is louder. Boosting Input 2 by {g2:.4f} "
+            f"to match Input 1.",
+            file=sys.stderr,
         )
 
     with sf.SoundFile(
@@ -288,6 +300,8 @@ def stream_join_audio(
     f1.close()
     f2.close()
 
+    return g1, g2
+
 
 def extract_clip(
     joined_data: npt.NDArray[np.float64],
@@ -320,6 +334,7 @@ def extract_clip_from_files(
     samplerate: int,
     duration: float = 5.0,
     subtype: str = "PCM_24",
+    file_format: Optional[str] = None,
 ) -> None:
     """Generates a preview clip without loading full files into memory.
 
@@ -331,6 +346,8 @@ def extract_clip_from_files(
         samplerate: Sample rate of the audio files.
         duration: Targeted total duration of the clip in seconds.
         subtype: Codec subtype to write (e.g., 'PCM_24').
+        file_format: libsndfile container format. Inferred from the extension
+            when None.
     """
     half_samples = int((duration / 2) * samplerate)
 
@@ -367,7 +384,7 @@ def extract_clip_from_files(
 
     final_clip = extract_clip(joined_clip, join_idx_in_clip, samplerate, duration)
 
-    sf.write(output_path, final_clip, samplerate, subtype=subtype)
+    sf.write(output_path, final_clip, samplerate, subtype=subtype, format=file_format)
 
 
 def stream_join_audio_memory(
