@@ -1,13 +1,19 @@
 """Exit codes, atomic writes, skip/--force, and the JSON result line."""
 
 import json
+from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
 import pytest
 import soundfile as sf
 
-from join_audio.main import ExitCode, run_cli
+from join_audio.main import (
+    ExitCode,
+    resolve_output_path,
+    run_cli,
+    strip_part_segment,
+)
 
 SR = 48000
 
@@ -17,8 +23,8 @@ def pair(tmp_path):
     """Two overlapping parts with a 0.5 s overlap, named for smart naming."""
     rng = np.random.default_rng(0)
     data = rng.uniform(-0.5, 0.5, (2 * SR, 2))
-    f1 = tmp_path / "tape_p01.wav"
-    f2 = tmp_path / "tape_p02.wav"
+    f1 = tmp_path / "div_123_v01f01r01s01p01_em.wav"
+    f2 = tmp_path / "div_123_v01f01r01s01p02_em.wav"
     sf.write(str(f1), data[: int(1.25 * SR)], SR, subtype="PCM_24")
     sf.write(str(f2), data[int(0.75 * SR) :], SR, subtype="PCM_24")
     return f1, f2
@@ -43,11 +49,11 @@ def test_success_json_and_output_next_to_inputs(pair, capsys):
     assert res["status"] == "joined"
     assert res["exit_code"] == 0
     assert res["verify"]["passed"] is True
-    out = f1.parent / "tape_.wav"
+    out = f1.parent / "div_123_v01f01r01s01_em.wav"
     assert res["output"] == str(out)
     assert out.exists()
     assert (f1.parent / "clip.wav").exists()
-    assert (f1.parent / "tape__join.log").exists()
+    assert (f1.parent / "div_123_v01f01r01s01_em_join.log").exists()
     assert _no_temps(f1.parent)
 
 
@@ -188,3 +194,45 @@ def test_unexpected_error_cleans_temp(pair, capsys):
     assert "disk full" in res["message"]
     assert not out.exists()
     assert _no_temps(f1.parent)
+
+
+@pytest.mark.parametrize(
+    "stem1, stem2, expected",
+    [
+        (
+            "div_id_v01f01r01s01p01_em",
+            "div_id_v01f01r01s01p02_em",
+            "div_id_v01f01r01s01_em",
+        ),
+        ("div_id_v01f01p01_em", "div_id_v01f01p02_em", "div_id_v01f01_em"),
+        ("div_id_v01p01_em", "div_id_v01p10_em", "div_id_v01_em"),
+        ("div_id_v01f01r01s01p01", "div_id_v01f01r01s01p02", "div_id_v01f01r01s01"),
+    ],
+)
+def test_part_segment_removed_from_joined_name(stem1, stem2, expected):
+    out = resolve_output_path(
+        Path("/data") / f"{stem1}.wav", Path("/data") / f"{stem2}.wav", None, "flac"
+    )
+    assert out == Path("/data") / f"{expected}.flac"
+
+
+@pytest.mark.parametrize(
+    "stem",
+    [
+        "div_id_v01f01r01s01_em",  # no part code
+        "div_id_v01f01r01s01p01x_em",  # part code not at end of block
+        "div_id_v01p01s01_em",  # part code not last in block
+        "div_ip01_v01_em",  # "p01" outside the v-block
+        "v01p01_em",  # v-block must follow an underscore
+        "div_id_v01_p01_em",  # underscore-separated form is not this pattern
+    ],
+)
+def test_only_whole_part_segments_are_stripped(stem):
+    assert strip_part_segment(stem) == stem
+
+
+def test_different_bases_fall_back(tmp_path):
+    out = resolve_output_path(
+        Path("/data/a_v01s01p01_em.wav"), Path("/data/a_v01s02p02_em.wav"), None, "wav"
+    )
+    assert out == Path("/data/a_v01s01p01_em_joined.wav")
